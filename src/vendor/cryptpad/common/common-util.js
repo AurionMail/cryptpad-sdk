@@ -407,8 +407,8 @@ const factory = (NaclUtil) => {
                 cb({});
             });
         } else if (typeof(require) !== "undefined") {
-            // NodeJS
-            const H = url.protocol === 'http:' ?
+            // NodeJS AURION DO NOTHING
+            /*const H = url.protocol === 'http:' ?
                         require('node:http') : require('node:https');
             H.get(url.href, res => {
                 let body = '';
@@ -421,7 +421,7 @@ const factory = (NaclUtil) => {
                         cb({});
                     }
                 });
-            });
+            });*/
         }
     };
 

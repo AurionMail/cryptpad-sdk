@@ -3045,7 +3045,7 @@ var CryptPadBrowserSDK = (function (exports) {
 			    });
 			  } else if (typeof commonjsRequire !== 'undefined') {
 			    // Node.js.
-			    crypto = require('crypto');
+			    // crypto = require('crypto');
 			    if (crypto && crypto.randomBytes) {
 			      nacl.setPRNG(function(x, n) {
 			        var i, v = crypto.randomBytes(n);
@@ -11558,22 +11558,6 @@ var CryptPadBrowserSDK = (function (exports) {
 			            }).catch(err => {
 			                console.error(err.message);
 			                cb({});
-			            });
-			        } else if (typeof(commonjsRequire) !== "undefined") {
-			            // NodeJS
-			            const H = url.protocol === 'http:' ?
-			                        require('node:http') : require('node:https');
-			            H.get(url.href, res => {
-			                let body = '';
-			                res.on('data', data => { body += data; });
-			                res.on('end', () => {
-			                    try {
-			                        cb(JSON.parse(body.slice(27,-5)));
-			                    } catch (e) {
-			                        console.error(e);
-			                        cb({});
-			                    }
-			                });
 			            });
 			        }
 			    };
