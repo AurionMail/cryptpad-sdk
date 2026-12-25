@@ -1,6 +1,6 @@
 {
   "name": "@aurionmail/cryptpad-browser-sdk",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Independent browser SDK for CryptPad accounts, drives, and encrypted file uploads",
   "license": "AGPL-3.0-or-later",
   "type": "module",
