@@ -1,0 +1,145 @@
+# API Reference
+
+This reference describes the public TypeScript API exported by
+`cryptpad-browser-sdk`. The package is browser-only and expects the browser
+`File`, `Blob`, `fetch`, WebSocket, and DOM APIs.
+
+## Create a client
+
+```ts
+import {createCryptPadSDK} from 'cryptpad-browser-sdk';
+
+const sdk = createCryptPadSDK({
+    serverUrl: 'https://cryptpad.example',
+    loginSalt: 'instance-specific-salt',
+    fileHost: 'https://files.cryptpad.example',
+    websocketPath: '/cryptpad_websocket',
+});
+```
+
+`serverUrl` is required and must be an HTTP(S) URL. Its origin is used for
+CryptPad API and account-block requests. `fileHost`, when supplied, is also
+reduced to its origin and used for account blocks and encrypted blob uploads.
+`websocketUrl` may instead specify the complete `ws://` or `wss://` URL; when
+set, it takes precedence over `websocketPath`. `websocketPath` is useful when
+an instance uses a non-default WebSocket endpoint. Leave both WebSocket
+overrides unset to use CryptPad's default URL.
+
+`loginSalt` is normally omitted. Supply it only if the instance administrator
+has configured a custom CryptPad login salt. A wrong or missing custom salt
+prevents the SDK from deriving the account's keys.
+
+## Connect with a password
+
+```ts
+const session = await sdk.connect({
+    username: 'alice',
+    password: userSuppliedPassword,
+    sessionToken, // optional
+});
+```
+
+`username` and `password` are required strings. The username is trimmed and
+lowercased before key derivation. `sessionToken` is an optional CryptPad
+session bearer token sent when retrieving a protected account block; it is
+not an OIDC/SAML identity-provider token. A per-connection `loginSalt` can
+override the client setting.
+
+## Connect after SSO
+
+The SSO plugin completes the OIDC/SAML exchange in CryptPad. The SDK accepts
+the CryptPad credentials already established by that flow; it does not
+redirect to or communicate with the identity provider.
+
+```ts
+const session = await sdk.connectWithSSO({
+    seed: ssoSeed,
+    password: '', // optional; empty for passwordless SSO accounts
+    sessionToken,
+});
+```
+
+`seed` is required and is the CryptPad account key-derivation identifier
+(commonly `SSO_seed` in CryptPad's own origin local storage). `sessionToken`
+can be the optional `Session_JWT` value. Both are sensitive credentials.
+An application on another origin cannot read CryptPad's local storage; pass
+them only across an explicitly trusted mechanism. Never put credentials in
+source control, URLs, telemetry, or logs.
+
+## Read the personal drive
+
+```ts
+const tree = session.getDriveTree();
+```
+
+The method synchronously returns a detached JSON-compatible snapshot of the
+raw CryptPad personal-drive structure. It is not a normalized list of files:
+it retains CryptPad's storage keys and shape, which may change between
+CryptPad versions. Mutating this snapshot does not modify the account or the
+live drive. Team drives and separate drive channels are not supported.
+
+Calling this method after `session.close()` throws an `Error`.
+
+## Upload a file
+
+```ts
+const result = await session.uploadFile(file, {
+    name: 'report.pdf',
+    onProgress(percent) {
+        console.log(`${percent}%`);
+    },
+    onPending(pending) {
+        // Return true to cancel this pending upload and continue.
+        return confirm(`Cancel pending upload ${pending.id}?`);
+    },
+});
+```
+
+The first argument must be a browser `File` or `Blob`. The data is encrypted
+in the browser before chunks are sent. The upload is finalized through
+CryptPad's upload protocol and a file entry is inserted into the personal
+drive; the promise resolves after the drive channel synchronizes.
+
+`name` overrides the drive title. Without it, the SDK uses `file.name`, or
+`"file"` for a Blob without a name. File type comes from `file.type`, falling
+back to `application/octet-stream`. `onProgress` receives a number from 0
+through 100 after each server-accepted encrypted chunk; for an empty file no
+chunk callback is guaranteed. If CryptPad reports a previous pending upload
+for the same file, `onPending` receives its `{id, size}`. Return `true` (or
+resolve to `true`) to cancel that previous upload and proceed. If the callback
+is omitted or resolves to false, `uploadFile` rejects instead of overwriting
+the pending upload.
+
+The result contains:
+
+| Property | Meaning |
+| --- | --- |
+| `id` | Identifier for the new personal-drive entry |
+| `channel` | CryptPad channel identifier for the encrypted file |
+| `href` | CryptPad file link fragment, such as `/file/#...` |
+| `metadata` | Stored name, MIME type, plaintext size in bytes, and owner keys |
+
+Upload errors reject the promise with an `Error`, including invalid input,
+server or network failures, a rejected pending-upload condition, and use of a
+closed session. An upload error may leave an incomplete server-side upload;
+reconnecting and retrying can invoke `onPending`.
+
+## Close the session
+
+```ts
+session.close();
+```
+
+This closes the Pinpad and realtime connection. It is safe to call repeatedly.
+After closing, drive reads and new uploads throw an `Error`.
+
+## Deployment requirements and security
+
+For cross-origin use, configure the CryptPad instance and reverse proxy to
+allow the application's exact origin for credentialed account-block reads,
+upload requests, and WebSocket connections. Credentialed CORS must not use
+`Access-Control-Allow-Origin: *`. The SDK does not bypass CryptPad's server
+authorization or CORS policy.
+
+This SDK includes CryptPad-derived modules distributed under
+AGPL-3.0-or-later; see [Third-party notices](../THIRD_PARTY_NOTICES.md).

@@ -1,0 +1,8 @@
+node_modules/
+dist/
+!dist/
+dist/*
+!dist/cryptpad-browser-sdk.umd.js
+coverage/
+.eslintcache
+.notes

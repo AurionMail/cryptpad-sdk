@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>CryptPad Browser SDK demo</title>
+    <style>
+        :root {
+            color-scheme: light dark;
+            font: 16px/1.5 system-ui, sans-serif;
+        }
+
+        body {
+            margin: 0 auto;
+            max-width: 900px;
+            padding: 2rem 1rem 4rem;
+        }
+
+        h1, h2 {
+            line-height: 1.2;
+        }
+
+        fieldset, section {
+            border: 1px solid #8888;
+            border-radius: 0.5rem;
+            margin: 1rem 0;
+            padding: 1rem;
+        }
+
+        label {
+            display: block;
+            margin: 0.75rem 0;
+        }
+
+        input, select, button {
+            box-sizing: border-box;
+            font: inherit;
+            max-width: 100%;
+            padding: 0.45rem;
+        }
+
+        input[type="text"], input[type="url"], input[type="password"] {
+            display: block;
+            width: min(100%, 34rem);
+        }
+
+        button {
+            cursor: pointer;
+            margin: 0.25rem 0.5rem 0.25rem 0;
+        }
+
+        pre {
+            background: #8882;
+            border-radius: 0.35rem;
+            max-height: 28rem;
+            overflow: auto;
+            padding: 1rem;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        #status[data-kind="error"] {
+            color: #d33;
+        }
+
+        #status[data-kind="success"] {
+            color: #198754;
+        }
+
+        progress {
+            width: min(100%, 32rem);
+        }
+
+        .note {
+            border-left: 4px solid #d99b00;
+            padding-left: 0.75rem;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <h1>CryptPad Browser SDK</h1>
+        <p>Connect to a CryptPad instance, inspect the personal drive, or upload
+            an encrypted file.</p>
+        <p class="note">An opened <code>file://</code> page has origin
+            <code>null</code>. You can run a local HTTP server with
+            <code>python3 -m http.server 5500</code>. and don't forget to
+            enable CORS on your reverse proxy.</p>
+
+        <form id="connection-form">
+            <fieldset>
+                <legend>CryptPad instance</legend>
+                <label>
+                    Server URL
+                    <input name="serverUrl" type="url" placeholder="https://cryptpad.example"
+                        autocomplete="url" required>
+                </label>
+                <label>
+                    File host (optional)
+                    <input name="fileHost" type="url" placeholder="https://files.cryptpad.example">
+                </label>
+                <label>
+                    Custom login salt (optional)
+                    <input name="loginSalt" type="password" autocomplete="off">
+                </label>
+                <label>
+                    WebSocket URL (optional)
+                    <input name="websocketUrl" type="url" placeholder="wss://cryptpad.example/cryptpad_websocket">
+                </label>
+                <label>
+                    WebSocket path (optional)
+                    <input name="websocketPath" type="text" placeholder="/cryptpad_websocket">
+                </label>
+            </fieldset>
+
+            <fieldset>
+                <legend>Credentials</legend>
+                <label>
+                    Login method
+                    <select id="login-method" name="loginMethod">
+                        <option value="password">Username and password</option>
+                        <option value="sso">SSO seed and CryptPad token</option>
+                    </select>
+                </label>
+                <div id="password-fields">
+                    <label>
+                        Username
+                        <input name="username" type="text" autocomplete="username">
+                    </label>
+                    <label>
+                        CryptPad password
+                        <input name="password" type="password" autocomplete="current-password">
+                    </label>
+                    <label>
+                        Session token (optional)
+                        <input name="sessionToken" type="password" autocomplete="off">
+                    </label>
+                </div>
+                <div id="sso-fields" hidden>
+                    <label>
+                        SSO seed (CryptPad <code>SSO_seed</code>)
+                        <input name="seed" type="password" autocomplete="off">
+                    </label>
+                    <label>
+                        CryptPad password (optional)
+                        <input name="ssoPassword" type="password" autocomplete="off">
+                    </label>
+                    <label>
+                        Session token (CryptPad <code>Session_JWT</code>, optional)
+                        <input name="ssoSessionToken" type="password" autocomplete="off">
+                    </label>
+                </div>
+                <button id="connect-button" type="submit">Connect</button>
+                <button id="close-button" type="button" disabled>Disconnect</button>
+            </fieldset>
+        </form>
+
+        <p id="status" role="status" aria-live="polite">Not connected.</p>
+
+        <section>
+            <h2>Personal drive</h2>
+            <button id="refresh-button" type="button" disabled>Read drive tree</button>
+            <pre id="drive-output" aria-label="Drive tree">Connect to load the drive.</pre>
+        </section>
+
+        <section>
+            <h2>Encrypted file upload</h2>
+            <label>
+                Select a file
+                <input id="file-input" type="file" disabled>
+            </label>
+            <button id="upload-button" type="button" disabled>Upload to drive</button>
+            <div><progress id="upload-progress" max="100" value="0"></progress>
+                <span id="progress-label">0%</span></div>
+            <pre id="upload-output" aria-live="polite">Upload result will appear here.</pre>
+        </section>
+    </main>
+
+    <script src="../dist/cryptpad-browser-sdk.umd.js"></script>
+    <script>
+        (() => {
+            'use strict';
+
+            const form = document.querySelector('#connection-form');
+            const method = document.querySelector('#login-method');
+            const passwordFields = document.querySelector('#password-fields');
+            const ssoFields = document.querySelector('#sso-fields');
+            const connectButton = document.querySelector('#connect-button');
+            const closeButton = document.querySelector('#close-button');
+            const refreshButton = document.querySelector('#refresh-button');
+            const fileInput = document.querySelector('#file-input');
+            const uploadButton = document.querySelector('#upload-button');
+            const status = document.querySelector('#status');
+            const driveOutput = document.querySelector('#drive-output');
+            const uploadOutput = document.querySelector('#upload-output');
+            const progress = document.querySelector('#upload-progress');
+            const progressLabel = document.querySelector('#progress-label');
+            let session;
+
+            const setStatus = (message, kind = '') => {
+                status.textContent = message;
+                status.dataset.kind = kind;
+            };
+
+            const setConnected = connected => {
+                closeButton.disabled = !connected;
+                refreshButton.disabled = !connected;
+                fileInput.disabled = !connected;
+                uploadButton.disabled = !connected || !fileInput.files.length;
+            };
+
+            const showDrive = () => {
+                try {
+                    driveOutput.textContent = JSON.stringify(session.getDriveTree(), null, 2);
+                } catch (error) {
+                    setStatus(error.message, 'error');
+                }
+            };
+
+            method.addEventListener('change', () => {
+                const useSso = method.value === 'sso';
+                passwordFields.hidden = useSso;
+                ssoFields.hidden = !useSso;
+                passwordFields.querySelectorAll('input').forEach(input => {
+                    input.disabled = useSso;
+                    input.required = !useSso && input.name === 'username' ||
+                        !useSso && input.name === 'password';
+                });
+                ssoFields.querySelectorAll('input').forEach(input => {
+                    input.disabled = !useSso;
+                    input.required = useSso && input.name === 'seed';
+                });
+            });
+
+            form.addEventListener('submit', async event => {
+                event.preventDefault();
+                if (session) {
+                    session.close();
+                    session = undefined;
+                }
+                setConnected(false);
+                setStatus('Connecting…');
+                connectButton.disabled = true;
+
+                const data = new FormData(form);
+                const config = {
+                    serverUrl: data.get('serverUrl').trim(),
+                };
+                for (const key of ['fileHost', 'loginSalt', 'websocketUrl', 'websocketPath']) {
+                    const value = data.get(key).trim();
+                    if (value) { config[key] = value; }
+                }
+
+                try {
+                    const sdk = window.CryptPadBrowserSDK.createCryptPadSDK(config);
+                    if (method.value === 'sso') {
+                        session = await sdk.connectWithSSO({
+                            seed: data.get('seed'),
+                            password: data.get('ssoPassword'),
+                            sessionToken: data.get('ssoSessionToken'),
+                        });
+                    } else {
+                        session = await sdk.connect({
+                            username: data.get('username'),
+                            password: data.get('password'),
+                            sessionToken: data.get('sessionToken'),
+                        });
+                    }
+                    showDrive();
+                    setConnected(true);
+                    setStatus('Connected. The personal drive is ready.', 'success');
+                } catch (error) {
+                    session = undefined;
+                    setConnected(false);
+                    setStatus(error.message || String(error), 'error');
+                } finally {
+                    connectButton.disabled = false;
+                }
+            });
+
+            method.dispatchEvent(new Event('change'));
+
+            closeButton.addEventListener('click', () => {
+                session?.close();
+                session = undefined;
+                setConnected(false);
+                setStatus('Disconnected.');
+                driveOutput.textContent = 'Connect to load the drive.';
+            });
+
+            refreshButton.addEventListener('click', showDrive);
+
+            fileInput.addEventListener('change', () => {
+                uploadButton.disabled = !session || !fileInput.files.length;
+            });
+
+            uploadButton.addEventListener('click', async () => {
+                const file = fileInput.files[0];
+                if (!session || !file) { return; }
+                uploadButton.disabled = true;
+                progress.value = 0;
+                progressLabel.textContent = '0%';
+                uploadOutput.textContent = 'Uploading and encrypting…';
+                setStatus('Uploading encrypted file…');
+                try {
+                    const result = await session.uploadFile(file, {
+                        onProgress(percent) {
+                            progress.value = percent;
+                            progressLabel.textContent = `${Math.round(percent)}%`;
+                        },
+                        onPending(pending) {
+                            return window.confirm(
+                                `A previous upload is pending (${pending.size} bytes). ` +
+                                'Cancel it and continue?'
+                            );
+                        },
+                    });
+                    uploadOutput.textContent = JSON.stringify(result, null, 2);
+                    showDrive();
+                    setStatus('Upload complete; the file was added to the drive.', 'success');
+                } catch (error) {
+                    uploadOutput.textContent = error.message || String(error);
+                    setStatus('Upload failed.', 'error');
+                } finally {
+                    uploadButton.disabled = !session || !fileInput.files.length;
+                }
+            });
+
+            window.addEventListener('pagehide', () => session?.close(), {once: true});
+        })();
+    </script>
+</body>
+</html>
