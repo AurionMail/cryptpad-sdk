@@ -58,6 +58,7 @@
   "url": "https://github.com/AurionMail/cryptpad-sdk.git"
   },
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "provenance": true
   }
 }
