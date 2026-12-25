@@ -1,17 +1,22 @@
 {
-  "name": "cryptpad-browser-sdk",
+  "name": "@aurionmail/cryptpad-browser-sdk",
   "version": "0.1.0",
   "description": "Independent browser SDK for CryptPad accounts, drives, and encrypted file uploads",
   "license": "AGPL-3.0-or-later",
   "type": "module",
-  "types": "./index.d.ts",
+  "main": "./dist/cryptpad-browser-sdk.js",
   "module": "./dist/cryptpad-browser-sdk.js",
+  "types": "./index.d.ts",
   "exports": {
     ".": {
       "types": "./index.d.ts",
-      "import": "./dist/cryptpad-browser-sdk.js"
+      "import": "./dist/cryptpad-browser-sdk.js",
+      "default": "./dist/cryptpad-browser-sdk.js"
     },
-    "./umd": "./dist/cryptpad-browser-sdk.umd.js"
+    "./umd": {
+      "import": "./dist/cryptpad-browser-sdk.umd.js",
+      "default": "./dist/cryptpad-browser-sdk.umd.js"
+    }
   },
   "files": [
     "dist",
@@ -47,5 +52,12 @@
   "overrides": {
     "minimist": "~1.2.3",
     "minimatch": "~11.0.1"
+  },
+  "repository": {
+  "type": "git",
+  "url": "https://github.com/AurionMail/cryptpad-sdk.git"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }
