@@ -275,6 +275,7 @@
                             sessionToken: data.get('sessionToken'),
                         });
                     }
+                    window.SESSION = session;
                     showDrive();
                     setConnected(true);
                     setStatus('Connected. The personal drive is ready.', 'success');
