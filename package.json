@@ -17,7 +17,7 @@
     "name": "AurionMail Community",
     "url": "https://github.com/AurionMail"
   },
-  "version": "0.1.3",
+  "version": "0.1.5",
   "description": "Independent browser SDK for CryptPad accounts, drives, and encrypted file uploads",
   "license": "AGPL-3.0-or-later",
   "type": "module",
