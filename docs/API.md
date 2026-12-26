@@ -111,10 +111,12 @@ resolve to `true`) to cancel that previous upload and proceed. If the callback
 is omitted or resolves to false, `uploadFile` rejects instead of overwriting
 the pending upload.
 
-`path` is an optional array of existing folder names relative to the personal drive root. For example, `['Documents', 'Reports']` places the file inside `root/Documents/Reports`. 
-Omit it or pass `[]` to place the file at the root.
-All path segments must refer to existing personal-drive folders; the SDK does not create folders automatically. Missing folders, files used as folders, and shared folders are rejected before the file upload begins.
-
+`path` is an optional array of existing folder names relative to the personal
+drive root. For example, `['Documents', 'Reports']` places the file inside
+`root/Documents/Reports`. Omit it or pass `[]` to place the file at the root.
+All path segments must refer to existing personal-drive folders; the SDK does
+not create folders automatically. Missing folders, files used as folders, and
+shared folders are rejected before the file upload begins.
 
 The result contains:
 
@@ -126,9 +128,10 @@ The result contains:
 | `metadata` | Stored name, MIME type, plaintext size in bytes, and owner keys |
 
 Upload errors reject the promise with an `Error`, including invalid input,
-server or network failures, a rejected pending-upload condition, and use of a
-closed session. An upload error may leave an incomplete server-side upload;
-reconnecting and retrying can invoke `onPending`.
+invalid paths, server or network failures, a rejected pending-upload
+condition, and use of a closed session. An upload error may leave an
+incomplete server-side upload; reconnecting and retrying can invoke
+`onPending`.
 
 ## Close the session
 
@@ -138,6 +141,65 @@ session.close();
 
 This closes the Pinpad and realtime connection. It is safe to call repeatedly.
 After closing, drive reads and new uploads throw an `Error`.
+
+## Admin API
+
+The connected session exposes `session.admin`. These methods use CryptPad's
+admin RPC/decree interface. CryptPad authorizes requests using the connected
+account's signing key (the key must be configured as an instance admin);
+having an SSO seed, password, or session token alone does not confer admin
+rights. Unauthorized calls reject with an `Error` from the server. Calls after
+closing the session also reject.
+
+### List and read custom storage plans
+
+```ts
+const plans = await session.admin.listCustomStoragePlans();
+const plan = await session.admin.getCustomStoragePlan(accountKey);
+```
+
+`listCustomStoragePlans()` returns a map keyed by the account key understood by
+CryptPad's quota decrees. Each value contains `limit` in bytes, `plan`, and an
+optional `note`. `getCustomStoragePlan(accountKey)` returns that override or
+`undefined` if the key has none. This lists only custom quota overrides; it is
+not an enumeration of all registered users and does not report their used
+storage, online status, pinned files, or other account diagnostics. CryptPad's
+admin page obtains those details using worker commands that are not exposed by
+this standalone browser SDK's admin RPC.
+
+### Set or remove a custom storage plan
+
+```ts
+await session.admin.setCustomStoragePlan(accountKey, {
+    limitBytes: 5 * 1024 * 1024 * 1024,
+    note: 'Support plan',
+});
+
+await session.admin.removeCustomStoragePlan(accountKey);
+```
+
+The limit must be a non-negative safe integer in bytes. The SDK sends
+CryptPad's `SET_QUOTA` decree with plan name `custom`, or `RM_QUOTA` to remove
+the override. These operations require admin permission and mutate server
+state.
+
+### Promote or remove an admin
+
+```ts
+await session.admin.promoteToAdmin({
+    username: 'alice',
+    publicKey: aliceEd25519PublicKey,
+});
+
+await session.admin.removeAdmin(aliceEd25519PublicKey);
+```
+
+`publicKey` is the account's base64 Ed25519 public signing key. Promotion
+creates CryptPad's canonical user signing-key string using the instance
+origin, then sends `ADD_ADMIN_KEY`; removal sends `RM_ADMIN_KEY`. The server
+may reject hard-coded admin keys or keys the caller is not allowed to change.
+Admin key changes are instance-wide and should only be made by an authorized
+administrator.
 
 ## Deployment requirements and security
 

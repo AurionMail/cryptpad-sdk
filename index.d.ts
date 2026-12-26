@@ -71,12 +71,15 @@ export type PendingUploadCallback =
 export interface UploadOptions {
     /** Name stored in the drive; defaults to `file.name`, then `"file"`. */
     name?: string;
+    /**
+     * Existing destination folder, as folder names relative to the drive root.
+     * Omit or pass an empty array to add the file at the root.
+     */
+    path?: string[];
     /** Called after each encrypted chunk is accepted by the file host. */
     onProgress?: UploadProgressCallback;
     /** Called only if the server reports an upload for this file is pending. */
     onPending?: PendingUploadCallback;
-    /** Optional path in the personal drive to store the file; defaults to root. */
-    path?: string[];
 }
 
 /** Metadata written for the uploaded file. */
@@ -98,8 +101,57 @@ export interface UploadResult {
     metadata: UploadedFileMetadata;
 }
 
+/** Per-account custom storage quota returned by CryptPad's admin RPC. */
+export interface CustomStoragePlan {
+    limit: number;
+    plan: string;
+    note?: string;
+}
+
+/** Input for setting a custom storage quota. Limits are specified in bytes. */
+export interface SetCustomStoragePlanOptions {
+    limitBytes: number;
+    note?: string;
+}
+
+/** CryptPad account identity used to grant the admin-key decree. */
+export interface AdminAccount {
+    username: string;
+    /** CryptPad Ed25519 public signing key, base64-encoded. */
+    publicKey: string;
+}
+
+/**
+ * Administrative operations supported by CryptPad's admin RPC/decrees.
+ * The server verifies that the connected signing key has admin privileges.
+ */
+export interface CryptPadAdminAPI {
+    /**
+     * Return the accounts with custom storage overrides, keyed by the
+     * CryptPad account key accepted by SET_QUOTA/RM_QUOTA.
+     * This is not a list of all registered CryptPad accounts.
+     */
+    listCustomStoragePlans(): Promise<Record<string, CustomStoragePlan>>;
+    /** Read the custom storage override for one account key, if it exists. */
+    getCustomStoragePlan(accountKey: string): Promise<CustomStoragePlan | undefined>;
+    /** Set a custom quota in bytes and an optional admin note. */
+    setCustomStoragePlan(
+        accountKey: string,
+        options: SetCustomStoragePlanOptions
+    ): Promise<void>;
+    /** Remove the custom quota override for one account key. */
+    removeCustomStoragePlan(accountKey: string): Promise<void>;
+    /** Add this account's signing key to the instance admin keys. */
+    promoteToAdmin(account: AdminAccount): Promise<void>;
+    /** Remove an account's Ed25519 public signing key from admin keys. */
+    removeAdmin(publicKey: string): Promise<void>;
+}
+
 /** An active connection to a CryptPad personal drive. */
 export interface CryptPadSession {
+    /** Admin-only methods; unauthorized calls are rejected by CryptPad. */
+    admin: CryptPadAdminAPI;
+
     /**
      * Return a detached snapshot of the personal drive's raw CryptPad data.
      * Changes to the returned object do not update the server.

@@ -20,8 +20,7 @@ import {createCryptPadSDK} from 'cryptpad-browser-sdk';
 const sdk = createCryptPadSDK({serverUrl: 'https://cryptpad.example'});
 const session = await sdk.connect({username: 'alice', password: passwordFromUser});
 const drive = session.getDriveTree();
-const uploaded = await session.uploadFile(file, {path: ['Documents', 'Reports'], // omit to add the file at the drive root
-onProgress: percent => {
+const uploaded = await session.uploadFile(file, {onProgress: percent => {
     console.log(`${percent}%`);
 }});
 session.close();
@@ -54,6 +53,7 @@ const session = await sdk.connect({
 
 const tree = session.getDriveTree();
 const uploaded = await session.uploadFile(file, {
+    path: ['Documents', 'Reports'], // omit to add the file at the drive root
     onProgress: percent => console.log(percent),
 });
 console.log(tree, uploaded.href);
@@ -64,6 +64,15 @@ The `iife` bundle exposes the same API as `window.CryptPadBrowserSDK`.
 
 See the [API reference](docs/API.md) for complete option, callback, return
 value, error, and lifecycle details.
+
+## Admin API
+
+An authenticated session exposes `session.admin` methods backed by CryptPad's
+admin RPC. The server only accepts them when the connected account's signing
+key is authorized as an instance admin. The API lists and changes custom
+storage quota overrides and adds/removes admin keys; it does not enumerate all
+accounts or expose the full account diagnostics shown by the CryptPad admin
+panel.
 
 ## Try the browser demo
 
