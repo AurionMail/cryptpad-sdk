@@ -80,6 +80,20 @@ live drive. Team drives and separate drive channels are not supported.
 
 Calling this method after `session.close()` throws an `Error`.
 
+## Create a folder
+
+```ts
+const folderPath = await session.createFolder(['root', 'Documents'], 'Reports');
+// ['root', 'Documents', 'Reports']
+```
+
+`createFolder(path, name)` creates a folder with the given name inside the
+existing personal folder at `path`. Paths are arrays of names beginning with
+`'root'`; use `['root']` to create a folder at the drive root. The promise
+resolves to the created folder's full path after the drive realtime channel
+synchronizes. Missing paths, shared folders, empty names, and duplicate folder
+names reject with an `Error`.
+
 ## Move or delete drive items
 
 Drive paths are arrays of names beginning with the root segment:

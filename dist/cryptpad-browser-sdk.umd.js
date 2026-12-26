@@ -16734,6 +16734,26 @@ var CryptPadBrowserSDK = (function (exports) {
 	    await runUserObjectOperation(userObject, 'delete', [[path.slice()]]);
 	};
 
+	const createDriveFolder = async (userObject, path, name) => {
+	    validateFolderPath(userObject, path);
+	    if (typeof name !== 'string' || !name.trim()) {
+	        throw new TypeError('name must be a non-empty string');
+	    }
+
+	    return new Promise((resolve, reject) => {
+	        userObject.addFolder(path.slice(), name, result => {
+	            if (result?.error) {
+	                const message = result.message || result.error;
+	                return reject(new Error(message));
+	            }
+	            if (!Array.isArray(result?.newPath)) {
+	                return reject(new Error('CryptPad did not return the created folder path'));
+	            }
+	            resolve(result.newPath.slice());
+	        });
+	    });
+	};
+
 	const requiredBytes = 192;
 
 	const promiseCall = (fn, context, args) => new Promise((resolve, reject) => {
@@ -16972,6 +16992,12 @@ var CryptPadBrowserSDK = (function (exports) {
 	        getDriveTree() {
 	            assertOpen();
 	            return clone(driveProxy);
+	        },
+	        async createFolder(path, name) {
+	            assertOpen();
+	            const newPath = await createDriveFolder(userObject, path, name);
+	            await syncDrive();
+	            return newPath;
 	        },
 	        async moveItem(fromPath, destinationPath) {
 	            assertOpen();

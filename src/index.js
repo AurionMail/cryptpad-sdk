@@ -14,7 +14,7 @@ import Block from './vendor/cryptpad/common/outer/login-block.js';
 import FileCrypto from './vendor/cryptpad/file/file-crypto.js';
 import {resolveDriveFolderPath} from './drive-path.js';
 import {createAdminApi} from './admin-api.js';
-import {deleteDriveFile, moveDriveItem} from './drive-items.js';
+import {createDriveFolder, deleteDriveFile, moveDriveItem} from './drive-items.js';
 
 const requiredBytes = 192;
 
@@ -254,6 +254,12 @@ const connect = async (config, credentials, allowEmptyPassword) => {
         getDriveTree() {
             assertOpen();
             return clone(driveProxy);
+        },
+        async createFolder(path, name) {
+            assertOpen();
+            const newPath = await createDriveFolder(userObject, path, name);
+            await syncDrive();
+            return newPath;
         },
         async moveItem(fromPath, destinationPath) {
             assertOpen();

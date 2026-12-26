@@ -160,6 +160,13 @@ export interface CryptPadSession {
     getDriveTree(): CryptPadDriveTree;
 
     /**
+     * Create a folder inside an existing personal drive folder.
+     * `path` includes the root segment, e.g. `['root', 'Documents']`.
+     * Resolves to the full path of the created folder.
+     */
+    createFolder(path: string[], name: string): Promise<string[]>;
+
+    /**
      * Move a file or folder into an existing personal drive folder.
      * Both paths include the root segment, for example
      * `['root', 'Documents', 'report.pdf']` and `['root', 'Archive']`.

@@ -75,3 +75,23 @@ export const deleteDriveFile = async (userObject, path) => {
     }
     await runUserObjectOperation(userObject, 'delete', [[path.slice()]]);
 };
+
+export const createDriveFolder = async (userObject, path, name) => {
+    validateFolderPath(userObject, path);
+    if (typeof name !== 'string' || !name.trim()) {
+        throw new TypeError('name must be a non-empty string');
+    }
+
+    return new Promise((resolve, reject) => {
+        userObject.addFolder(path.slice(), name, result => {
+            if (result?.error) {
+                const message = result.message || result.error;
+                return reject(new Error(message));
+            }
+            if (!Array.isArray(result?.newPath)) {
+                return reject(new Error('CryptPad did not return the created folder path'));
+            }
+            resolve(result.newPath.slice());
+        });
+    });
+};

@@ -52,6 +52,7 @@ const session = await sdk.connect({
 });
 
 const tree = session.getDriveTree();
+const newFolderPath = await session.createFolder(['root', 'Documents'], 'Reports');
 await session.moveItem(
     ['root', 'Documents', 'report.pdf'],
     ['root', 'Archive']
@@ -70,8 +71,9 @@ The `iife` bundle exposes the same API as `window.CryptPadBrowserSDK`.
 See the [API reference](docs/API.md) for complete option, callback, return
 value, error, and lifecycle details.
 
-`moveItem` and `deleteFile` use drive paths as arrays of names including the
-`root` segment. File replacement with the same CryptPad file link is not
+`createFolder`, `moveItem`, and `deleteFile` use drive paths as arrays of names
+including the `root` segment. `createFolder` resolves to the newly created
+folder's full path. File replacement with the same CryptPad file link is not
 supported by CryptPad's native file-upload protocol; uploading a replacement
 creates a new link.
 
