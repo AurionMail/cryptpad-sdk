@@ -246,6 +246,17 @@ condition, and use of a closed session. An upload error may leave an
 incomplete server-side upload; reconnecting and retrying can invoke
 `onPending`.
 
+## Download a file
+```ts
+const file = await session.downloadFile(['root', 'Documents', 'report.pdf']);
+const blob: Blob = file;
+```
+`downloadFile(path)` fetches and decrypts a file from the personal drive and resolves to a browser `File` containing its original name and MIME type. 
+It does not create an anchor or otherwise trigger a browser download; the returned
+`File` can be passed to application code or used as a `Blob`. The request uses the configured `fileHost` when present, otherwise `serverUrl`. The complete encrypted file is loaded into memory before decryption.
+
+The path must identify a file with a valid CryptPad file link. Missing paths, folders, failed HTTP requests, invalid links, decryption errors, and a closed session reject with an `Error`.
+
 ## Close the session
 
 ```ts

@@ -1,3 +1,6 @@
+import Hash from './vendor/cryptpad/common/common-hash.js';
+import FileCrypto from './vendor/cryptpad/file/file-crypto.js';
+
 const validatePath = (userObject, path, label) => {
     if (!Array.isArray(path) || path.length < 2 ||
         path[0] !== userObject.ROOT ||
@@ -94,4 +97,39 @@ export const createDriveFolder = async (userObject, path, name) => {
             resolve(result.newPath.slice());
         });
     });
+};
+
+export const downloadDriveFile = async (userObject, path, origin, fileHost) => {
+    const {item} = validatePath(userObject, path, 'path');
+    if (!userObject.isFile(item)) {
+        throw new Error('path must identify a file');
+    }
+
+    const fileData = userObject.getFileData(item);
+    const href = fileData && userObject.getHref(fileData);
+    const parsed = Hash.parsePadUrl(href);
+    if (parsed.type !== 'file' || !parsed.hash) {
+        throw new Error('The drive item does not contain a valid CryptPad file link');
+    }
+    const secret = Hash.getSecrets('file', parsed.hash);
+    if (!secret?.channel || !secret.keys?.cryptKey) {
+        throw new Error('Unable to derive the CryptPad file decryption key');
+    }
+
+    const url = new URL(Hash.getBlobPathFromHex(secret.channel), fileHost || origin);
+    const response = await fetch(url);
+    if (!response.ok) {
+        throw new Error('File download failed (HTTP ' + response.status + ')');
+    }
+    const encrypted = new Uint8Array(await response.arrayBuffer());
+    const decrypted = await new Promise((resolve, reject) => {
+        FileCrypto.decrypt(encrypted, secret.keys.cryptKey, (err, result) => {
+            if (err) { return reject(new Error('Unable to decrypt CryptPad file: ' + err)); }
+            resolve(result);
+        });
+    });
+
+    const name = decrypted.metadata.name || fileData.filename || fileData.title || path[path.length - 1];
+    const type = decrypted.metadata.type || fileData.fileType || 'application/octet-stream';
+    return new File([decrypted.content], name, {type});
 };

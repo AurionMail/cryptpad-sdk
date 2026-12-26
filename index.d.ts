@@ -189,6 +189,13 @@ export interface CryptPadSession {
      */
     uploadFile(file: File | Blob, options?: UploadOptions): Promise<UploadResult>;
 
+    /**
+     * Fetch and decrypt a file from the personal drive.
+     * Resolves to a browser `File`; it does not trigger a browser download.
+     * `path` includes the root segment, e.g. `['root', 'Documents', 'file.pdf']`.
+     */
+    downloadFile(path: string[]): Promise<File>;
+
     /** Close the realtime connection. Repeated calls have no effect. */
     close(): void;
 }
