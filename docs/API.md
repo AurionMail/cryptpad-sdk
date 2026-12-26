@@ -27,7 +27,7 @@ overrides unset to use CryptPad's default URL.
 
 `loginSalt` is normally omitted. Supply it only if the instance administrator
 has configured a custom CryptPad login salt. A wrong or missing custom salt
-prevents the SDK from deriving the account's keys.
+prevents the SDK from deriving the correct account's keys.
 
 ## Connect with a password
 
@@ -59,12 +59,8 @@ const session = await sdk.connectWithSSO({
 });
 ```
 
-`seed` is required and is the CryptPad account key-derivation identifier
-(commonly `SSO_seed` in CryptPad's own origin local storage). `sessionToken`
-can be the optional `Session_JWT` value. Both are sensitive credentials.
-An application on another origin cannot read CryptPad's local storage; pass
-them only across an explicitly trusted mechanism. Never put credentials in
-source control, URLs, telemetry, or logs.
+`seed` is required and is the CryptPad account key-derivation identifier. `sessionToken`
+can be the optional `Session_JWT` value. Both are sensitive, but are known by admins.
 
 ## Read the personal drive
 
@@ -84,7 +80,7 @@ Calling this method after `session.close()` throws an `Error`.
 
 ```ts
 const folderPath = await session.createFolder(['root', 'Documents'], 'Reports');
-// ['root', 'Documents', 'Reports']
+// return ['root', 'Documents', 'Reports']
 ```
 
 `createFolder(path, name)` creates a folder with the given name inside the
@@ -130,7 +126,7 @@ mutation errors, or a closed session.
 
 ## Replace a file
 
-The SDK does not expose `replaceFile`, because CryptPad's native file upload
+The SDK does not expose a `replaceFile` method, because CryptPad's native file upload
 creates an encrypted blob channel and file secret for each upload. Its public
 file link contains the information needed to open that specific blob; there is
 no generic file-version upload operation that replaces the blob while
@@ -197,7 +193,7 @@ incomplete server-side upload; reconnecting and retrying can invoke
 session.close();
 ```
 
-This closes the Pinpad and realtime connection. It is safe to call repeatedly.
+This closes the Pinpad and ws realtime connection. It is safe to call repeatedly.
 After closing, drive reads and new uploads throw an `Error`.
 
 ## Admin API
@@ -264,8 +260,7 @@ administrator.
 For cross-origin use, configure the CryptPad instance and reverse proxy to
 allow the application's exact origin for credentialed account-block reads,
 upload requests, and WebSocket connections. Credentialed CORS must not use
-`Access-Control-Allow-Origin: *`. The SDK does not bypass CryptPad's server
-authorization or CORS policy.
+`Access-Control-Allow-Origin: *`.
 
 This SDK includes CryptPad-derived modules distributed under
 AGPL-3.0-or-later; see [Third-party notices](../THIRD_PARTY_NOTICES.md).

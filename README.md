@@ -1,40 +1,25 @@
 # CryptPad Browser SDK
 
-Independent browser SDK for connecting to a CryptPad instance, reading a
-personal drive tree, and uploading an encrypted file.
+THIS IS NOT AN OFFICIAL CRYPTPAD SDK.
 
-The SDK is a browser-side client, not a server-side proxy. The CryptPad instance
+Independent browser SDK for connecting to a CryptPad instance, allowing to
+
+- connect with username + password (if 2FA disabled)
+- connect if SSO enabled with SSO Seed, password and JWT Token
+- manage your drive (get the drive tree, upload a file, remove a file, move a file, create a directory)
+- send some Admin commands, if connected user is an admin
+
+The SDK is a browser-side client, not a server-side client. The CryptPad instance
 must permit the calling application's exact origin for HTTP requests and
-WebSocket connections. Keep credentials in trusted client-side code and do not
-send them to application servers or log them.
-
-## TypeScript
-
-The npm package includes `index.d.ts` declarations for all public methods,
-configuration options, callbacks, and return values. No separate `@types`
-package is required.
-
-```ts
-import {createCryptPadSDK} from 'cryptpad-browser-sdk';
-
-const sdk = createCryptPadSDK({serverUrl: 'https://cryptpad.example'});
-const session = await sdk.connect({username: 'alice', password: passwordFromUser});
-const drive = session.getDriveTree();
-const uploaded = await session.uploadFile(file, {onProgress: percent => {
-    console.log(`${percent}%`);
-}});
-session.close();
-```
-
-The package expects TypeScript's browser/DOM library because upload accepts a
-browser `File` or `Blob`.
+WebSocket connections.
 
 ## Install and use
 
 Build the ESM and browser bundles with `npm run build`, then use the ESM bundle:
 
 ```js
-import {createCryptPadSDK} from './dist/cryptpad-browser-sdk.js';
+import {createCryptPadSDK} from './dist/cryptpad-browser-sdk.js';// for testing with this repo
+import {createCryptPadSDK} from '@aurionmail/cryptpad-browser-sdk';// in production
 
 const sdk = createCryptPadSDK({
     serverUrl: 'https://cryptpad.example',
@@ -71,20 +56,12 @@ The `iife` bundle exposes the same API as `window.CryptPadBrowserSDK`.
 See the [API reference](docs/API.md) for complete option, callback, return
 value, error, and lifecycle details.
 
-`createFolder`, `moveItem`, and `deleteFile` use drive paths as arrays of names
-including the `root` segment. `createFolder` resolves to the newly created
-folder's full path. File replacement with the same CryptPad file link is not
-supported by CryptPad's native file-upload protocol; uploading a replacement
-creates a new link.
-
 ## Admin API
 
 An authenticated session exposes `session.admin` methods backed by CryptPad's
 admin RPC. The server only accepts them when the connected account's signing
 key is authorized as an instance admin. The API lists and changes custom
-storage quota overrides and adds/removes admin keys; it does not enumerate all
-accounts or expose the full account diagnostics shown by the CryptPad admin
-panel.
+storage quota overrides and adds/removes admin keys.
 
 ## Try the browser demo
 
@@ -93,6 +70,7 @@ loads the checked-in UMD bundle directly; it does not require installing
 dependencies or running a build. Enter a CryptPad server and either a password
 or SSO credentials to connect, inspect the drive tree, and upload a file.
 
+Once connected, play with the API with your browser console with `window.SESSION.getDriveTree()` for example.
 The page never stores or logs credentials. A page opened as `file://` has the
 opaque `null` origin, which most CryptPad deployments will not allow for
 cross-origin requests. If the connection is rejected by CORS or WebSocket
@@ -124,8 +102,8 @@ localStorage.getItem('SSO_seed');
 localStorage.getItem('Session_JWT');
 ```
 
-`SSO_seed` is the account key-derivation identifier (not necessarily the
-displayed username). `Session_JWT` is the optional CryptPad session bearer
+`SSO_seed` is the account key-derivation identifier. This a random value generated when creating the account from the OIDC provider. This value is know by admins.
+`Session_JWT` is the optional CryptPad session bearer
 token; it is separate from the IdP's OIDC/SAML token. Both values are
 credentials. An application hosted on a different origin cannot read CryptPad's
 local storage; the user must transfer them through a trusted mechanism. Never
@@ -151,6 +129,6 @@ Team drives and separate drive channels are not supported.
 
 ## CryptPad source
 
-The interoperability modules under `src/vendor/cryptpad` are adapted from
+The modules under `src/vendor/cryptpad` are copied from
 [CryptPad](https://github.com/cryptpad/cryptpad) and retain their source
 copyright and SPDX notices. They are distributed under AGPL-3.0-or-later.
