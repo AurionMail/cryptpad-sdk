@@ -76,6 +76,65 @@ live drive. Team drives and separate drive channels are not supported.
 
 Calling this method after `session.close()` throws an `Error`.
 
+Example of tree :
+```json
+{
+  "filesData": {
+    "193463080362047": {
+      "channel": "b152b5624fb44c895bd57fb20c03f1dc18b9fa861976d42f",
+      "fileType": "image/png",
+      "href": "/file/#/2/file/vrqaArEjo8F0XpA9HoH-4SC-/",
+      "owners": [
+        "lgTw9nJCaoXm+xZdVcH/HzSW+rdfRByzCcCO/Whqlwo="
+      ],
+      "title": "Capture d'écran_20261204_211700.png"
+    },
+    "829521599034823": {
+      "channel": "f8eafc17f84cd8a72735402f34e591a30f84af19481fc6f5",
+      "fileType": "image/png",
+      "href": "/file/#/2/file/mxwgge10M+FDg3LAZahSaCVS/",
+      "owners": [
+        "lgTw9nJCaoXm+xZdVcH/HzSW+rdfRByzCcCO/Whqlwo="
+      ],
+      "title": "Capture d'écran_20261223_103818.png"
+    },
+    "1303403027587976": {
+      "channel": "9cd28fb0acbc042d85f0c47028974229020ccac787fe9d62",
+      "fileType": "text/plain",
+      "href": "/file/#/2/file/lZZ+HsRdDMQJuQgGtQmMD9dd/",
+      "owners": [
+        "lgTw9nJCaoXm+xZdVcH/HzSW+rdfRByzCcCO/Whqlwo="
+      ],
+      "title": "verrous.txt"
+    },
+    "1461668934343984": {
+      "atime": 1797952964629,
+      "channel": "e98a9bbed1fd79746daea06eba093acfe428b725c5dd1243",
+      "ctime": 1797952964629,
+      "fileType": "application/x-javascript",
+      "href": "/file/#/2/file/ZXWCQ+Qb3qtWABiKyuUbxIT5/",
+      "owners": [
+        "lgTw9nJCaoXm+xZdVcH/HzSW+rdfRByzCcCO/Whqlwo="
+      ],
+      "title": "build.js"
+    }
+  },
+  "root": {
+    "16231da5f242fdededc2146d36df400b": 1461668934343984,
+    "2dfd3e677dd42ad7052fee7dbc091c0b": 829521599034823,
+    "30626334861fb3eabc2e947c83282a55": 1303403027587976,
+    "cooldirectory": {
+      "cd0f84f171d48089a62bdc5f43d9402d": 193463080362047
+    }
+  },
+  "sharedFolders": {},
+  "sharedFoldersTemp": {},
+  "static": {},
+  "template": [],
+  "trash": {}
+}
+```
+
 ## Create a folder
 
 ```ts
