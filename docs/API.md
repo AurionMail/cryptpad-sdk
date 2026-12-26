@@ -80,6 +80,50 @@ live drive. Team drives and separate drive channels are not supported.
 
 Calling this method after `session.close()` throws an `Error`.
 
+## Move or delete drive items
+
+Drive paths are arrays of names beginning with the root segment:
+
+```ts
+await session.moveItem(
+    ['root', 'Documents', 'report.pdf'],
+    ['root', 'Archive'],
+);
+
+await session.moveItem(
+    ['root', 'Documents', 'Old'],
+    ['root', 'Archive'],
+);
+
+await session.deleteFile(['root', 'Archive', 'old-report.pdf']);
+```
+
+`moveItem(fromPath, destinationPath)` moves one file or personal folder into an
+existing personal folder. The first path identifies the source item; the
+second identifies the destination folder, not a new name. Shared folders,
+missing paths, and moving a folder into itself or a descendant are rejected.
+Moving into its current parent is a no-op. The promise resolves after the drive
+realtime channel synchronizes.
+
+`deleteFile(path)` permanently removes the file entry from the personal drive
+and resolves after synchronization. It does not move the file to CryptPad's
+trash. The path must identify a file, not a folder. A removed entry is no
+longer available from the drive tree; other copies or previously shared links
+may be affected by CryptPad's normal channel cleanup behavior.
+
+Both operations reject with an `Error` for an invalid or missing path, server
+mutation errors, or a closed session.
+
+## Replace a file
+
+The SDK does not expose `replaceFile`, because CryptPad's native file upload
+creates an encrypted blob channel and file secret for each upload. Its public
+file link contains the information needed to open that specific blob; there is
+no generic file-version upload operation that replaces the blob while
+preserving the existing link. Uploading a new file creates a new link and a
+new drive entry. CryptPad's `lastVersion` metadata is used by specific
+integrations such as OnlyOffice and is not a general file replacement API.
+
 ## Upload a file
 
 ```ts

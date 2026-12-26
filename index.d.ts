@@ -160,6 +160,21 @@ export interface CryptPadSession {
     getDriveTree(): CryptPadDriveTree;
 
     /**
+     * Move a file or folder into an existing personal drive folder.
+     * Both paths include the root segment, for example
+     * `['root', 'Documents', 'report.pdf']` and `['root', 'Archive']`.
+     * Moving into the same folder is a no-op. Shared folders are unsupported.
+     */
+    moveItem(fromPath: string[], destinationPath: string[]): Promise<void>;
+
+    /**
+     * Permanently remove a file entry from the personal drive.
+     * `path` includes the root segment, e.g. `['root', 'Documents', 'report.pdf']`.
+     * This removes the drive reference; the file's link is no longer listed there.
+     */
+    deleteFile(path: string[]): Promise<void>;
+
+    /**
      * Encrypt and upload a browser `File` or `Blob`, then add its entry to the
      * personal drive and wait for the drive channel to synchronize.
      * @throws {Error} For invalid input, pending-upload rejection, network,

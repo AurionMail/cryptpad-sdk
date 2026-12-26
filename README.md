@@ -52,6 +52,11 @@ const session = await sdk.connect({
 });
 
 const tree = session.getDriveTree();
+await session.moveItem(
+    ['root', 'Documents', 'report.pdf'],
+    ['root', 'Archive']
+);
+await session.deleteFile(['root', 'Archive', 'old-report.pdf']);
 const uploaded = await session.uploadFile(file, {
     path: ['Documents', 'Reports'], // omit to add the file at the drive root
     onProgress: percent => console.log(percent),
@@ -64,6 +69,11 @@ The `iife` bundle exposes the same API as `window.CryptPadBrowserSDK`.
 
 See the [API reference](docs/API.md) for complete option, callback, return
 value, error, and lifecycle details.
+
+`moveItem` and `deleteFile` use drive paths as arrays of names including the
+`root` segment. File replacement with the same CryptPad file link is not
+supported by CryptPad's native file-upload protocol; uploading a replacement
+creates a new link.
 
 ## Admin API
 
