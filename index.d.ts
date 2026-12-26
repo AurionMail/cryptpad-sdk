@@ -75,6 +75,8 @@ export interface UploadOptions {
     onProgress?: UploadProgressCallback;
     /** Called only if the server reports an upload for this file is pending. */
     onPending?: PendingUploadCallback;
+    /** Optional path in the personal drive to store the file; defaults to root. */
+    path?: string[];
 }
 
 /** Metadata written for the uploaded file. */

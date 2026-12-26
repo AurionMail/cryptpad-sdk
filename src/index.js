@@ -12,6 +12,7 @@ import UserObject from './vendor/cryptpad/common/user-object.js';
 import Util from './vendor/cryptpad/common/common-util.js';
 import Block from './vendor/cryptpad/common/outer/login-block.js';
 import FileCrypto from './vendor/cryptpad/file/file-crypto.js';
+import {resolveDriveFolderPath} from './drive-path.js';
 
 const requiredBytes = 192;
 
@@ -253,6 +254,7 @@ const connect = async (config, credentials, allowEmptyPassword) => {
         },
         async uploadFile(file, uploadOptions = {}) {
             assertOpen();
+            const drivePath = resolveDriveFolderPath(userObject, uploadOptions.path);
             if (!file || typeof file.arrayBuffer !== 'function') {
                 throw new Error('file must be a browser File or Blob');
             }
@@ -330,7 +332,7 @@ const connect = async (config, credentials, allowEmptyPassword) => {
                 fileType: metadata.type,
             };
             const entryId = await promiseCall(userObject.pushData, userObject, [entry]);
-            userObject.add(entryId);
+            userObject.add(entryId, drivePath);
             await syncDrive();
             return {id: entryId, channel: id, href, metadata};
         },

@@ -85,6 +85,7 @@ Calling this method after `session.close()` throws an `Error`.
 ```ts
 const result = await session.uploadFile(file, {
     name: 'report.pdf',
+    path: ['Documents', 'Reports'],
     onProgress(percent) {
         console.log(`${percent}%`);
     },
@@ -109,6 +110,11 @@ for the same file, `onPending` receives its `{id, size}`. Return `true` (or
 resolve to `true`) to cancel that previous upload and proceed. If the callback
 is omitted or resolves to false, `uploadFile` rejects instead of overwriting
 the pending upload.
+
+`path` is an optional array of existing folder names relative to the personal drive root. For example, `['Documents', 'Reports']` places the file inside `root/Documents/Reports`. 
+Omit it or pass `[]` to place the file at the root.
+All path segments must refer to existing personal-drive folders; the SDK does not create folders automatically. Missing folders, files used as folders, and shared folders are rejected before the file upload begins.
+
 
 The result contains:
 

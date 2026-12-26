@@ -170,6 +170,10 @@
         <section>
             <h2>Encrypted file upload</h2>
             <label>
+                Destination folder path (optional, existing folders only)
+                <input id="upload-path" type="text" placeholder="Documents/Reports">
+            </label>
+            <label>
                 Select a file
                 <input id="file-input" type="file" disabled>
             </label>
@@ -192,6 +196,7 @@
             const connectButton = document.querySelector('#connect-button');
             const closeButton = document.querySelector('#close-button');
             const refreshButton = document.querySelector('#refresh-button');
+            const uploadPath = document.querySelector('#upload-path');
             const fileInput = document.querySelector('#file-input');
             const uploadButton = document.querySelector('#upload-button');
             const status = document.querySelector('#status');
@@ -308,6 +313,8 @@
                 setStatus('Uploading encrypted file…');
                 try {
                     const result = await session.uploadFile(file, {
+                        path: uploadPath.value.trim() ?
+                            uploadPath.value.split('/').map(segment => segment.trim()) : [],
                         onProgress(percent) {
                             progress.value = percent;
                             progressLabel.textContent = `${Math.round(percent)}%`;

@@ -20,7 +20,8 @@ import {createCryptPadSDK} from 'cryptpad-browser-sdk';
 const sdk = createCryptPadSDK({serverUrl: 'https://cryptpad.example'});
 const session = await sdk.connect({username: 'alice', password: passwordFromUser});
 const drive = session.getDriveTree();
-const uploaded = await session.uploadFile(file, {onProgress: percent => {
+const uploaded = await session.uploadFile(file, {path: ['Documents', 'Reports'], // omit to add the file at the drive root
+onProgress: percent => {
     console.log(`${percent}%`);
 }});
 session.close();
