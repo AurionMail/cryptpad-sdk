@@ -1,3 +1,4 @@
+// from https://github.com/cryptpad/cryptpad/blob/main/www/file/file-crypto.js last edited by https://github.com/cryptpad/cryptpad/commit/93db5440a0fde423babb246908c52a1495dfb9e6
 // SPDX-FileCopyrightText: 2023 XWiki CryptPad Team <contact@cryptpad.org> and contributors
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later

@@ -1,3 +1,4 @@
+// from https://github.com/cryptpad/cryptpad/blob/main/src/common/outer/http-command.js last edited in https://github.com/cryptpad/cryptpad/commit/c2a3fbd60c308a5f9fd621bfa2af8f17c84e5172
 // SPDX-FileCopyrightText: 2023 XWiki CryptPad Team <contact@cryptpad.org> and contributors
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later

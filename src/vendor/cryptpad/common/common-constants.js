@@ -1,3 +1,4 @@
+// from https://github.com/cryptpad/cryptpad/blob/main/src/common/common-constants.js last edited by https://github.com/cryptpad/cryptpad/commit/3b407a4551322f13ac7b4466cfa509cf09015281
 // SPDX-FileCopyrightText: 2023 XWiki CryptPad Team <contact@cryptpad.org> and contributors
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later

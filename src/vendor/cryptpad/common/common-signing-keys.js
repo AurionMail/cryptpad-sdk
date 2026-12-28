@@ -1,3 +1,4 @@
+// from https://github.com/cryptpad/cryptpad/blob/main/src/common/common-signing-keys.js last edited by https://github.com/cryptpad/cryptpad/commit/df789f8284e40ddcb12e6d14106f5093eaecb59f
 // SPDX-FileCopyrightText: 2023 XWiki CryptPad Team <contact@cryptpad.org> and contributors
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later

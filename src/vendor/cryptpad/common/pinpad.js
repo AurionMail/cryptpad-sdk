@@ -1,3 +1,4 @@
+// from  https://github.com/cryptpad/cryptpad/blob/main/src/common/pinpad.js last edited by https://github.com/cryptpad/cryptpad/commit/bd0884335b46837e9f85d1818f4c23527cf0c7c8
 // SPDX-FileCopyrightText: 2023 XWiki CryptPad Team <contact@cryptpad.org> and contributors
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later

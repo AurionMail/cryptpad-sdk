@@ -1,3 +1,4 @@
+// from https://github.com/cryptpad/cryptpad/blob/main/src/common/user-object-setter.js last edited by https://github.com/cryptpad/cryptpad/commit/316e17b356d61a4c3a9312c7bc1477742a637941
 // SPDX-FileCopyrightText: 2023 XWiki CryptPad Team <contact@cryptpad.org> and contributors
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later

@@ -1,3 +1,4 @@
+// from https://github.com/cryptpad/cryptpad/blob/main/src/common/user-object.js last edited by https://github.com/cryptpad/cryptpad/commit/f66f78322a61dfc473610a939d2ed186cc26a5eb
 // SPDX-FileCopyrightText: 2023 XWiki CryptPad Team <contact@cryptpad.org> and contributors
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later

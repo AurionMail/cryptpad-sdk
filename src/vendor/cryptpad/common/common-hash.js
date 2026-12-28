@@ -1,3 +1,4 @@
+// from https://github.com/cryptpad/cryptpad/blob/main/src/common/common-hash.js last edited by https://github.com/cryptpad/cryptpad/commit/ad56510180dc38ca01a04da2048ddc01db7e4dae
 // SPDX-FileCopyrightText: 2023 XWiki CryptPad Team <contact@cryptpad.org> and contributors
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later

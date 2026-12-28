@@ -1,3 +1,4 @@
+// from https://github.com/cryptpad/cryptpad/blob/main/src/common/outer/login-block.js last edited by https://github.com/cryptpad/cryptpad/commit/9778b13cd169178dda28f7b186f5fd7bc294a698
 // SPDX-FileCopyrightText: 2023 XWiki CryptPad Team <contact@cryptpad.org> and contributors
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later

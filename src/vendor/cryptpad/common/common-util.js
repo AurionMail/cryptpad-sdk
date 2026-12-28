@@ -1,3 +1,4 @@
+// from https://github.com/cryptpad/cryptpad/blob/main/src/common/common-util.js last edited by https://github.com/cryptpad/cryptpad/commit/145a51bd4303bd2dd6ef0814d9655a145391ecb3
 // SPDX-FileCopyrightText: 2023 XWiki CryptPad Team <contact@cryptpad.org> and contributors
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
