@@ -147,6 +147,13 @@ export interface CryptPadAdminAPI {
     removeAdmin(publicKey: string): Promise<void>;
 }
 
+/**
+ * Drive tree path, starting with `'root'`: folder names, then for a file its
+ * key in the tree (not its displayed name). `moveItem` and `deleteFile` also
+ * accept `['trash', name, index, 'element', ...]` sources, to restore or delete.
+ */
+export type DrivePath = string[];
+
 /** An active connection to a CryptPad personal drive. */
 export interface CryptPadSession {
     /** Admin-only methods; unauthorized calls are rejected by CryptPad. */
@@ -167,19 +174,29 @@ export interface CryptPadSession {
     createFolder(path: string[], name: string): Promise<string[]>;
 
     /**
-     * Move a file or folder into an existing personal drive folder.
-     * Both paths include the root segment, for example
-     * `['root', 'Documents', 'report.pdf']` and `['root', 'Archive']`.
-     * Moving into the same folder is a no-op. Shared folders are unsupported.
+     * Move one or several files/folders into an existing personal drive folder.
+     * A path starts with `'root'`. Folders are identified by name, files by
+     * their key in the drive tree (not their displayed name), e.g.
+     * `['root', 'cooldirectory', 'cd0f84f171d48089a62bdc5f43d9402d']`.
+     * A moved file receives a new key: read the tree again before reusing it.
+     * A destination of `['trash']` is equivalent to `trashItem`.
      */
-    moveItem(fromPath: string[], destinationPath: string[]): Promise<void>;
+    moveItem(fromPaths: DrivePath | DrivePath[], destinationPath: DrivePath): Promise<void>;
+
+    /** Move one or several files/folders to the CryptPad trash. */
+    trashItem(paths: DrivePath | DrivePath[]): Promise<void>;
 
     /**
-     * Permanently remove a file entry from the personal drive.
-     * `path` includes the root segment, e.g. `['root', 'Documents', 'report.pdf']`.
-     * This removes the drive reference; the file's link is no longer listed there.
+     * Change the displayed name of a file, or the name of a folder.
+     * A file keeps its key; a folder's path changes with its name.
      */
-    deleteFile(path: string[]): Promise<void>;
+    renameFile(path: DrivePath, newName: string): Promise<void>;
+
+    /**
+     * Permanently remove one or several files/folders (with their content)
+     * from the personal drive. This does not use the trash.
+     */
+    deleteFile(paths: DrivePath | DrivePath[]): Promise<void>;
 
     /**
      * Encrypt and upload a browser `File` or `Blob`, then add its entry to the
@@ -192,7 +209,7 @@ export interface CryptPadSession {
     /**
      * Fetch and decrypt a file from the personal drive.
      * Resolves to a browser `File`; it does not trigger a browser download.
-     * `path` includes the root segment, e.g. `['root', 'Documents', 'file.pdf']`.
+     * `path` includes the root segment, e.g. `['root', 'Documents', '<file key>']`.
      */
     downloadFile(path: string[]): Promise<File>;
 

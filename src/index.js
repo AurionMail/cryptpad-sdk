@@ -16,9 +16,11 @@ import {resolveDriveFolderPath} from './drive-path.js';
 import {createAdminApi} from './admin-api.js';
 import {
     createDriveFolder,
-    deleteDriveFile,
+    deleteDriveItems,
     downloadDriveFile,
     moveDriveItem,
+    renameDriveItem,
+    trashDriveItems,
 } from './drive-items.js';
 
 const requiredBytes = 192;
@@ -266,14 +268,24 @@ const connect = async (config, credentials, allowEmptyPassword) => {
             await syncDrive();
             return newPath;
         },
-        async moveItem(fromPath, destinationPath) {
+        async moveItem(fromPaths, destinationPath) {
             assertOpen();
-            await moveDriveItem(userObject, fromPath, destinationPath);
+            await moveDriveItem(userObject, fromPaths, destinationPath);
             await syncDrive();
         },
-        async deleteFile(path) {
+        async trashItem(paths) {
             assertOpen();
-            await deleteDriveFile(userObject, path);
+            await trashDriveItems(userObject, paths);
+            await syncDrive();
+        },
+        async renameFile(path, newName) {
+            assertOpen();
+            await renameDriveItem(userObject, path, newName);
+            await syncDrive();
+        },
+        async deleteFile(paths) {
+            assertOpen();
+            await deleteDriveItems(userObject, paths);
             await syncDrive();
         },
         async downloadFile(path) {

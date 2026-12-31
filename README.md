@@ -6,7 +6,7 @@ Independent browser SDK for connecting to a CryptPad instance, allowing to
 
 - connect with username + password (if 2FA disabled)
 - connect if SSO enabled with SSO Seed, password and JWT Token
-- manage your drive (get the drive tree, upload a file, remove a file, move a file, create a directory)
+- manage your drive (get the drive tree, upload and download files, create folders, rename, move, trash or permanently delete files and folders)
 - send some Admin commands, if connected user is an admin
 
 The SDK is a browser-side client, not a server-side client. The CryptPad instance
@@ -38,11 +38,15 @@ const session = await sdk.connect({
 
 const tree = session.getDriveTree();
 const newFolderPath = await session.createFolder(['root', 'Documents'], 'Reports');
-await session.moveItem(
-    ['root', 'Documents', 'report.pdf'],
-    ['root', 'Archive']
-);
-await session.deleteFile(['root', 'Archive', 'old-report.pdf']);
+// Folders are addressed by name, files by their key in the drive tree.
+const file1 = ['root', 'Documents', 'cd0f84f171d48089a62bdc5f43d9402d'];
+const file2 = ['root', '16231da5f242fdededc2146d36df400b'];
+await session.renameFile(file1, 'report.pdf');
+await session.moveItem([file1, ['root', 'Photos']], ['root', 'Archive']); // one or many
+await session.trashItem(file2); // one or many
+// await session.deleteFile([...]); // permanent, one or many
+// Restore with moveItem, or delete, using ['trash', name, '0', 'element'].
+// Moved files get a new key: call getDriveTree() again before reusing them.
 const uploaded = await session.uploadFile(file, {
     path: ['Documents', 'Reports'], // omit to add the file at the drive root
     onProgress: percent => console.log(percent),

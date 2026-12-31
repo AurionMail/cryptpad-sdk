@@ -149,39 +149,164 @@ resolves to the created folder's full path after the drive realtime channel
 synchronizes. Missing paths, shared folders, empty names, and duplicate folder
 names reject with an `Error`.
 
-## Move or delete drive items
+## Drive paths
 
-Drive paths are arrays of names beginning with the root segment:
+A drive path is an array of **drive tree keys**, starting with `'root'` (or
+`'trash'`, see [Work with the trash](#work-with-the-trash)).
+
+- A folder's key is its name.
+- A file's key is the opaque identifier under which it appears in the tree. It
+  is **not** its file name, nor its `filesData` id (the number).
+
+With the example tree above, the image inside `cooldirectory` is:
 
 ```ts
-await session.moveItem(
-    ['root', 'Documents', 'report.pdf'],
-    ['root', 'Archive'],
-);
-
-await session.moveItem(
-    ['root', 'Documents', 'Old'],
-    ['root', 'Archive'],
-);
-
-await session.deleteFile(['root', 'Archive', 'old-report.pdf']);
+['root', 'cooldirectory', 'cd0f84f171d48089a62bdc5f43d9402d']
 ```
 
-`moveItem(fromPath, destinationPath)` moves one file or personal folder into an
-existing personal folder. The first path identifies the source item; the
-second identifies the destination folder, not a new name. Shared folders,
-missing paths, and moving a folder into itself or a descendant are rejected.
-Moving into its current parent is a no-op. The promise resolves after the drive
-realtime channel synchronizes.
+To find a file by its displayed name, or from the `id` returned by
+`uploadFile`, search the tree:
 
-`deleteFile(path)` permanently removes the file entry from the personal drive
-and resolves after synchronization. It does not move the file to CryptPad's
-trash. The path must identify a file, not a folder. A removed entry is no
-longer available from the drive tree; other copies or previously shared links
-may be affected by CryptPad's normal channel cleanup behavior.
+```ts
+function findFiles(tree, matches, folder = tree.root, path = ['root']) {
+    return Object.entries(folder).flatMap(([key, value]) => {
+        if (typeof value === 'number') {
+            const data = tree.filesData[value];
+            return data && matches(data, value) ? [[...path, key]] : [];
+        }
+        return value && typeof value === 'object' ?
+            findFiles(tree, matches, value, [...path, key]) : [];
+    });
+}
 
-Both operations reject with an `Error` for an invalid or missing path, server
-mutation errors, or a closed session.
+const tree = session.getDriveTree();
+const byName = findFiles(tree, data => (data.filename || data.title) === 'report.pdf');
+const byId = findFiles(tree, (data, id) => id === Number(uploaded.id));
+```
+
+`moveItem`, `trashItem` and `deleteFile` accept one path (`string[]`) or several
+(`string[][]`), mixing files and folders freely. For a batch:
+
+- every path is validated before anything changes; one invalid path rejects the
+  whole call and nothing is modified;
+- duplicate paths are ignored, as are items inside a folder that is also listed
+  (they follow that folder);
+- an empty array is rejected.
+
+## Move items
+
+```ts
+// One item (unchanged signature)
+await session.moveItem(
+    ['root', 'cooldirectory', 'cd0f84f171d48089a62bdc5f43d9402d'],
+    ['root'],
+);
+
+// Several files and folders at once
+await session.moveItem(
+    [
+        ['root', '16231da5f242fdededc2146d36df400b'],
+        ['root', 'cooldirectory'],
+    ],
+    ['root', 'Archive'],
+);
+```
+
+The destination is an existing personal folder, not a new name.
+
+> **A moved file receives a new key.** CryptPad generates it, so call
+> `getDriveTree()` again before acting on that file. Folders keep their name.
+
+Moving an item into its current folder is a no-op. Shared folders, missing
+paths, moving a folder into itself or a descendant, and a folder name already
+used in the destination (or twice in the same batch) are rejected.
+
+## Move items to the trash
+
+```ts
+await session.trashItem(['root', '16231da5f242fdededc2146d36df400b']);
+await session.trashItem([
+    ['root', '2dfd3e677dd42ad7052fee7dbc091c0b'],
+    ['root', 'cooldirectory'],
+]);
+
+// Equivalent, using moveItem with the special destination ['trash']
+await session.moveItem([['root', 'cooldirectory']], ['trash']);
+```
+
+## Work with the trash
+
+`tree.trash` lists entries by name (the folder name, or the former key of a
+file). Each name holds an array, since several items can share it:
+
+```json
+"trash": {
+    "cooldirectory": [{"element": {"cd0f84f171d48089a62bdc5f43d9402d": 193463080362047}, "path": ["root"]}]
+}
+```
+
+A trash path is `['trash', name, index, 'element']`, optionally followed by keys
+inside a trashed folder. `index` is a string or an integer.
+
+```ts
+const entry = ['trash', 'cooldirectory', '0', 'element'];
+
+// Restore: entry.path holds the original parent folder
+const {path} = session.getDriveTree().trash.cooldirectory[0];
+await session.moveItem(entry, path); // or any other existing folder
+
+// Delete one file inside a trashed folder, permanently
+await session.deleteFile([...entry, 'cd0f84f171d48089a62bdc5f43d9402d']);
+
+// Empty the trash
+const all = Object.entries(session.getDriveTree().trash).flatMap(
+    ([name, list]) => list.map((_, index) => ['trash', name, index, 'element']));
+if (all.length) { await session.deleteFile(all); }
+```
+
+`moveItem` and `deleteFile` accept trash paths, including batches.
+`renameFile`, `downloadFile` and `trashItem` do not.
+
+- **Indexes shift** when an entry of the same name is restored or deleted. Call
+  `getDriveTree()` again before building another trash path, and pass related
+  paths in one batch.
+- Restoring a file gives it a new key. A trashed folder gets its name back.
+- If the original folder no longer exists, or the folder name is already taken,
+  the restore is rejected and nothing changes.
+
+## Rename a file or folder
+
+```ts
+await session.renameFile(
+    ['root', 'cooldirectory', 'cd0f84f171d48089a62bdc5f43d9402d'],
+    'holiday.png',
+);
+await session.renameFile(['root', 'cooldirectory'], 'Pictures');
+```
+
+For a file, this sets `filesData[id].filename`, the name CryptPad displays. The
+key and `title` are unchanged, and `downloadFile` returns the new name. For a
+folder, the name is also its key, so its path changes. One item per call. Empty
+names, shared folders and a folder name already used by a sibling are rejected.
+Renaming to the same name is a no-op.
+
+## Delete items permanently
+
+```ts
+await session.deleteFile(['root', '30626334861fb3eabc2e947c83282a55']);
+await session.deleteFile([
+    ['root', '2dfd3e677dd42ad7052fee7dbc091c0b'],
+    ['root', 'cooldirectory'], // the folder and all its content
+]);
+```
+
+`deleteFile` removes the entries from the personal drive **without using the
+trash**. It accepts folders too, despite its name. Folders that are, or contain,
+shared folders are rejected. It only removes drive references: the SDK does not
+send a request to destroy the encrypted blob on the server.
+
+All these operations resolve after the drive realtime channel synchronizes, and
+reject with an `Error` for invalid paths, mutation errors or a closed session.
 
 ## Replace a file
 
@@ -248,10 +373,10 @@ incomplete server-side upload; reconnecting and retrying can invoke
 
 ## Download a file
 ```ts
-const file = await session.downloadFile(['root', 'Documents', 'report.pdf']);
+const file = await session.downloadFile(['root', 'Documents', '16231da5f242fdededc2146d36df400b']);
 const blob: Blob = file;
 ```
-`downloadFile(path)` fetches and decrypts a file from the personal drive and resolves to a browser `File` containing its original name and MIME type. 
+`downloadFile(path)` fetches and decrypts a file from the personal drive and resolves to a browser `File` with its MIME type and its drive name (the renamed one if any, otherwise the original). 
 It does not create an anchor or otherwise trigger a browser download; the returned
 `File` can be passed to application code or used as a `Blob`. The request uses the configured `fileHost` when present, otherwise `serverUrl`. The complete encrypted file is loaded into memory before decryption.
 

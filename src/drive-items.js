@@ -55,28 +55,150 @@ const runUserObjectOperation = (userObject, method, args) => new Promise((resolv
     });
 });
 
-export const moveDriveItem = async (userObject, fromPath, destinationPath) => {
-    const {item} = validatePath(userObject, fromPath, 'fromPath');
-    validateFolderPath(userObject, destinationPath);
-    if (userObject.isSharedFolder(item)) {
-        throw new Error('Moving shared folders is not supported');
+// A trash path mirrors the tree: ['trash', name, index, 'element', ...children].
+const validateTrashPath = (userObject, path, label) => {
+    const invalid = () => new Error(label + ' does not identify an item in the trash; ' +
+        'expected [\'trash\', name, index, \'element\', ...]');
+    const has = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
+    const normalized = path.map((segment, i) =>
+        i === 2 && Number.isInteger(segment) ? String(segment) : segment);
+    const [, name, index, element, ...children] = normalized;
+    if (normalized.some(segment => typeof segment !== 'string' || !segment) ||
+        element !== 'element' || !/^(0|[1-9]\d*)$/.test(index)) {
+        throw invalid();
     }
-    if (!userObject.isFolder(item) && !userObject.isFile(item)) {
-        throw new Error('fromPath must identify a file or personal folder');
+    const trash = userObject.find([userObject.TRASH]);
+    if (!has(trash, name) || !has(trash[name], index)) { throw invalid(); }
+    let item = trash[name][index].element;
+    for (const segment of children) {
+        if (!userObject.isFolder(item) || userObject.isSharedFolder(item) || !has(item, segment)) {
+            throw invalid();
+        }
+        item = item[segment];
     }
-    if (userObject.isFolder(item) && destinationPath.length >= fromPath.length &&
-        fromPath.every((segment, index) => destinationPath[index] === segment)) {
-        throw new Error('A folder cannot be moved into itself or one of its descendants');
-    }
-    await runUserObjectOperation(userObject, 'move', [[fromPath.slice()], destinationPath.slice()]);
+    return {path: normalized, item};
 };
 
-export const deleteDriveFile = async (userObject, path) => {
-    const {item} = validatePath(userObject, path, 'path');
-    if (!userObject.isFile(item)) {
-        throw new Error('path must identify a file');
+// CryptPad leaves empty lists behind when the last entry of a name is removed.
+const removeEmptyTrashEntries = userObject => {
+    const trash = userObject.find([userObject.TRASH]);
+    for (const name of Object.keys(trash)) {
+        if (Array.isArray(trash[name]) && !trash[name].length) { delete trash[name]; }
     }
-    await runUserObjectOperation(userObject, 'delete', [[path.slice()]]);
+};
+
+// Accepts either one path (string[]) or a list of paths (string[][]).
+const toPathList = (paths, label) => {
+    if (!Array.isArray(paths) || !paths.some(Array.isArray)) {
+        return [{path: paths, label}];
+    }
+    if (!paths.every(Array.isArray)) {
+        throw new TypeError(label + ' must be a single path or an array of paths, not a mix of both');
+    }
+    return paths.map((path, index) => ({path, label: label + '[' + index + ']'}));
+};
+
+const isInside = (path, folderPath) => path.length > folderPath.length &&
+    folderPath.every((segment, index) => path[index] === segment);
+
+// Validate every path before anything is modified.
+const resolveItems = (userObject, paths, label) => toPathList(paths, label).map(entry => {
+    const inTrash = Array.isArray(entry.path) && entry.path[0] === userObject.TRASH;
+    const {path, item} = inTrash ?
+        validateTrashPath(userObject, entry.path, entry.label) :
+        {path: entry.path, ...validatePath(userObject, entry.path, entry.label)};
+    if (userObject.isSharedFolder(item)) {
+        throw new Error(entry.label + ': shared folders are not supported');
+    }
+    const isFolder = userObject.isFolder(item);
+    if (!isFolder && !userObject.isFile(item)) {
+        throw new Error(entry.label + ' must identify a file or personal folder');
+    }
+    return {path: path.slice(), label: entry.label, item, isFolder, inTrash};
+});
+
+// Drop duplicates, and items already carried by a selected parent folder.
+const pruneItems = items => {
+    const unique = new Map(items.map(entry => [JSON.stringify(entry.path), entry]));
+    const list = Array.from(unique.values());
+    return list.filter(entry => !list.some(other =>
+        other.isFolder && isInside(entry.path, other.path)));
+};
+
+const sendToTrash = async (userObject, items) => {
+    const trashed = items.find(entry => entry.inTrash);
+    if (trashed) { throw new Error(trashed.label + ' is already in the trash'); }
+    await runUserObjectOperation(userObject, 'move',
+        [pruneItems(items).map(entry => entry.path), [userObject.TRASH]]);
+};
+
+export const trashDriveItems = async (userObject, paths) => {
+    await sendToTrash(userObject, resolveItems(userObject, paths, 'path'));
+};
+
+export const moveDriveItem = async (userObject, fromPaths, destinationPath) => {
+    const items = resolveItems(userObject, fromPaths, 'fromPath');
+    if (Array.isArray(destinationPath) && destinationPath.length === 1 &&
+        destinationPath[0] === userObject.TRASH) {
+        return sendToTrash(userObject, items);
+    }
+    const destination = validateFolderPath(userObject, destinationPath);
+    for (const {path, isFolder} of items) {
+        if (isFolder && (isInside(destinationPath, path) ||
+            userObject.comparePath(destinationPath, path))) {
+            throw new Error('A folder cannot be moved into itself or one of its descendants');
+        }
+    }
+    const moving = pruneItems(items).filter(({path}) =>
+        !userObject.comparePath(path.slice(0, -1), destinationPath));
+    if (!moving.length) { return; }
+
+    // Files get a new unique key in the destination, but folders keep their name.
+    const folderNames = new Set();
+    for (const {path, isFolder} of moving) {
+        if (!isFolder) { continue; }
+        const name = path[0] === userObject.TRASH && path.length === 4 ?
+            path[1] : path[path.length - 1];
+        if (folderNames.has(name) || Object.prototype.hasOwnProperty.call(destination, name)) {
+            throw new Error('A folder or item named "' + name + '" already exists in the destination');
+        }
+        folderNames.add(name);
+    }
+    await runUserObjectOperation(userObject, 'move',
+        [moving.map(entry => entry.path), destinationPath.slice()]);
+    removeEmptyTrashEntries(userObject);
+};
+
+export const deleteDriveItems = async (userObject, paths) => {
+    const items = resolveItems(userObject, paths, 'path');
+    for (const {item, isFolder, label} of items) {
+        if (isFolder && userObject.hasSubSharedFolder(item)) {
+            throw new Error(label + ': folders containing shared folders cannot be deleted');
+        }
+    }
+    await runUserObjectOperation(userObject, 'delete',
+        [pruneItems(items).map(entry => entry.path)]);
+    removeEmptyTrashEntries(userObject);
+};
+
+export const renameDriveItem = async (userObject, path, newName) => {
+    const {item} = validatePath(userObject, path, 'path');
+    if (userObject.isSharedFolder(item)) {
+        throw new Error('Renaming shared folders is not supported');
+    }
+    const isFolder = userObject.isFolder(item);
+    if (!isFolder && !userObject.isFile(item)) {
+        throw new Error('path must identify a file or personal folder');
+    }
+    if (typeof newName !== 'string' || !newName.trim()) {
+        throw new TypeError('newName must be a non-empty string');
+    }
+    // CryptPad's rename never calls back when the name is unchanged.
+    const currentName = isFolder ? path[path.length - 1] :
+        userObject.isStaticFile(item) ? userObject.getFileData(item).name :
+            userObject.getTitle(item, 'name');
+    if (currentName === newName) { return; }
+    await runUserObjectOperation(userObject, 'rename', [path.slice(), newName]);
 };
 
 export const createDriveFolder = async (userObject, path, name) => {
@@ -129,7 +251,7 @@ export const downloadDriveFile = async (userObject, path, origin, fileHost) => {
         });
     });
 
-    const name = decrypted.metadata.name || fileData.filename || fileData.title || path[path.length - 1];
+    const name = fileData.filename || decrypted.metadata.name || fileData.title || path[path.length - 1];
     const type = decrypted.metadata.type || fileData.fileType || 'application/octet-stream';
     return new File([decrypted.content], name, {type});
 };
